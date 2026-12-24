@@ -1,17 +1,28 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"os"
 
 	"github.com/disintegration/imaging"
 )
 
+var ErrNoArgs = errors.New("no images given, pelase provide one\n")
+
 func main() {
-	img, err := loadImage("misc/tree.png")
-	check_err(err)
+	args := os.Args
+	if len(args) == 1 {
+		check_err(ErrNoArgs, "")
+	}
+
+	img_path := args[1]
+
+	img, err := loadImage(img_path)
+	check_err(err, img_path)
 	img = resizeImage(img, 80, 60)
 
 	bounds := img.Bounds()
@@ -22,15 +33,25 @@ func main() {
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			r, g, b, _ := img.At(x, y).RGBA()
-			fmt.Printf("\x1b[38;2;%d;%d;%dm█", r>>8, g>>8, b>>8)
+			fmt.Printf("\033[38;2;%d;%d;%dm█", r>>8, g>>8, b>>8)
 		}
 		fmt.Println()
 	}
 }
 
-func check_err(e error) {
+func check_err(e error, file_path string) {
 	if e != nil {
-		panic(e)
+		if errors.Is(e, os.ErrNotExist) {
+			fmt.Fprintf(os.Stderr, "goview: '%s': does not exist\n", file_path)
+		} else if errors.Is(e, os.ErrPermission) {
+			fmt.Fprintf(os.Stderr, "goview: '%s': permission denied\n", file_path)
+		} else if errors.Is(e, image.ErrFormat) {
+			fmt.Fprintf(os.Stderr, "goview: '%s': unknown format\n", file_path)
+		} else {
+			fmt.Fprintf(os.Stderr, "goview: %s", e.Error())
+		}
+
+		os.Exit(1)
 	}
 }
 
