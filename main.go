@@ -6,12 +6,39 @@ import (
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"log"
 	"os"
 
 	"github.com/disintegration/imaging"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
-var ErrNoArgs = errors.New("no images given, pelase provide one\n")
+const (
+	screenWidth  = 600
+	screenHeight = 420
+)
+
+var (
+	ErrNoArgs = errors.New("no images given, pelase provide one\n")
+
+	Img *ebiten.Image
+)
+
+type App struct{}
+
+func (a *App) Update() error {
+	return nil
+}
+
+func (a *App) Draw(screen *ebiten.Image) {
+	ebitenutil.DebugPrint(screen, "Hello World")
+	screen.DrawImage(Img, nil)
+}
+
+func (a *App) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
+	return 420, 260
+}
 
 func main() {
 	args := os.Args
@@ -23,20 +50,17 @@ func main() {
 
 	img, err := loadImage(img_path)
 	check_err(err, img_path)
-	img = resizeImage(img, 80, 60)
+	img = resizeImage(img, 180, 120)
 
-	bounds := img.Bounds()
-	// clear the screen
-	fmt.Printf("\x1b[2J")
-	// move cursor to top left
-	fmt.Printf("\x1b[H")
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			r, g, b, _ := img.At(x, y).RGBA()
-			fmt.Printf("\033[38;2;%d;%d;%dm█", r>>8, g>>8, b>>8)
-		}
-		fmt.Println()
+	Img = ebiten.NewImageFromImage(img)
+
+	ebiten.SetWindowSize(screenWidth*2, screenHeight*2)
+	ebiten.SetWindowTitle(img_path)
+	if err := ebiten.RunGame(&App{}); err != nil {
+		log.Fatal(err)
 	}
+
+	fmt.Println(img.At(10, 10))
 }
 
 func check_err(e error, file_path string) {
