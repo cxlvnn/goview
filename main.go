@@ -12,7 +12,7 @@ import (
 func main() {
 	img, err := loadImage("misc/tree.png")
 	check_err(err)
-	img = resiveImage(img, 80, 60)
+	img = resizeImage(img, 80, 60)
 
 	bounds := img.Bounds()
 	// clear the screen
@@ -43,7 +43,7 @@ func loadImage(file_path string) (image.Image, error) {
 	return img, nil
 }
 
-func resiveImage(img image.Image, w, h int) image.Image {
+func resizeImage(img image.Image, w, h int) image.Image {
 	resized_img := imaging.Resize(img, w, h, imaging.Lanczos)
 
 	return resized_img
