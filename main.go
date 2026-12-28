@@ -9,14 +9,13 @@ import (
 	"log"
 	"os"
 
-	"github.com/disintegration/imaging"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
 const (
-	screenWidth  = 600
-	screenHeight = 420
+	screenWidth  = 800
+	screenHeight = 800
 )
 
 var (
@@ -36,12 +35,15 @@ func (a *App) Update() error {
 }
 
 func (a *App) Draw(screen *ebiten.Image) {
-	ebitenutil.DebugPrint(screen, "Hello World")
-	screen.DrawImage(Img, nil)
+	w, h := Img.Bounds().Dx(), Img.Bounds().Dy()
+
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Translate(float64(screenWidth-w)/2, float64(screenHeight-h)/2)
+	screen.DrawImage(Img, op)
 }
 
-func (a *App) Layout(outsideWidth, outsideHeight int) (screenWidth, screenHeight int) {
-	return 420, 260
+func (a *App) Layout(outsideWidth, outsideHeight int) (int, int) {
+	return screenWidth, screenHeight
 }
 
 func main() {
@@ -52,14 +54,16 @@ func main() {
 
 	img_path := args[1]
 
-	img, err := loadImage(img_path)
-	check_err(err, img_path)
-	img = resizeImage(img, 180, 120)
+	img, _, err := ebitenutil.NewImageFromFile(img_path)
+	if err != nil {
+		check_err(err, img_path)
+		return
+	}
+	Img = img
 
-	Img = ebiten.NewImageFromImage(img)
-
-	ebiten.SetWindowSize(screenWidth*2, screenHeight*2)
+	ebiten.SetWindowSize(screenWidth, screenHeight)
 	ebiten.SetWindowTitle(img_path)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	if err := ebiten.RunGame(&App{}); err != nil {
 		if errors.Is(err, QPressed) {
 			fmt.Println(err.Error())
@@ -67,8 +71,6 @@ func main() {
 		}
 		log.Fatal(err)
 	}
-
-	fmt.Println(img.At(10, 10))
 }
 
 func check_err(e error, file_path string) {
@@ -85,19 +87,4 @@ func check_err(e error, file_path string) {
 
 		os.Exit(1)
 	}
-}
-
-func loadImage(file_path string) (image.Image, error) {
-	img, err := imaging.Open(file_path)
-	if err != nil {
-		return nil, err
-	}
-
-	return img, nil
-}
-
-func resizeImage(img image.Image, w, h int) image.Image {
-	resized_img := imaging.Resize(img, w, h, imaging.Lanczos)
-
-	return resized_img
 }
