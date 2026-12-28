@@ -21,6 +21,7 @@ const (
 
 var (
 	ErrNoArgs = errors.New("no images given, pelase provide one\n")
+	QPressed  = errors.New("Q pressed, exiting the program")
 
 	Img *ebiten.Image
 )
@@ -28,6 +29,9 @@ var (
 type App struct{}
 
 func (a *App) Update() error {
+	if ebiten.IsKeyPressed(ebiten.KeyQ) {
+		return QPressed
+	}
 	return nil
 }
 
@@ -57,6 +61,10 @@ func main() {
 	ebiten.SetWindowSize(screenWidth*2, screenHeight*2)
 	ebiten.SetWindowTitle(img_path)
 	if err := ebiten.RunGame(&App{}); err != nil {
+		if errors.Is(err, QPressed) {
+			fmt.Println(err.Error())
+			return
+		}
 		log.Fatal(err)
 	}
 
